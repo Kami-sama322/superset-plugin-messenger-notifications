@@ -1,0 +1,10 @@
+--- a/superset/reports/models.py	2026-12-01 15:53:43.846294119 +0300
++++ b/superset/reports/models.py	2026-12-01 15:53:43.846294119 +0300
+@@ -70,6 +70,7 @@
+     SLACK = "Slack"
+     SLACKV2 = "SlackV2"
+     WEBHOOK = "Webhook"
++    MESSENGER = "Messenger"
+ 
+ 
+ class ReportState(StrEnum):

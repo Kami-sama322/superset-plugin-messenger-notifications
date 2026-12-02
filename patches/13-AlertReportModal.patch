@@ -1,0 +1,29 @@
+--- a/superset-frontend/src/features/alerts/AlertReportModal.tsx	2026-12-01 17:15:47.521484351 +0300
++++ b/superset-frontend/src/features/alerts/AlertReportModal.tsx	2026-12-01 17:15:47.522484373 +0300
+@@ -875,6 +875,10 @@
+             target: setting.recipients,
+             ccTarget: setting.cc,
+             bccTarget: setting.bcc,
++            ...(setting.method === NotificationMethodOption.Messenger &&
++            setting.channel
++              ? { channel: setting.channel }
++              : {}),
+           },
+           type: setting.method,
+         });
+@@ -1941,6 +1945,7 @@
+           options: allowedNotificationMethods,
+           cc: config.ccTarget || '',
+           bcc: config.bccTarget || '',
++          channel: config.channel || '',
+         };
+       });
+ 
+@@ -2686,6 +2691,7 @@
+                         email_subject={currentAlert?.email_subject || ''}
+                         defaultSubject={emailSubject || ''}
+                         setErrorSubject={handleErrorUpdate}
++                        messengerChannels={conf?.MESSENGER_CHANNELS ?? []}
+                       />
+                     </StyledNotificationMethodWrapper>
+                   ))}

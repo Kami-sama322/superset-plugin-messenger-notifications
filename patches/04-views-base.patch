@@ -1,0 +1,19 @@
+--- a/superset/views/base.py	2026-12-01 15:53:43.853294277 +0300
++++ b/superset/views/base.py	2026-12-01 15:53:43.854294299 +0300
+@@ -469,6 +469,16 @@
+             ReportRecipientType.WEBHOOK,
+         ]
+ 
++    messenger_channels = app.config.get("MESSENGER_CHANNELS") or {}
++    if messenger_channels:
++        frontend_config["ALERT_REPORTS_NOTIFICATION_METHODS"].append(
++            ReportRecipientType.MESSENGER
++        )
++        frontend_config["MESSENGER_CHANNELS"] = [
++            {"key": key, "label": channel.get("label", key)}
++            for key, channel in messenger_channels.items()
++        ]
++
+     # verify client has google sheets installed
+     available_specs = get_available_engine_specs()
+     frontend_config["HAS_GSHEETS_INSTALLED"] = (

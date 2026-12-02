@@ -1,0 +1,10 @@
+--- a/superset-frontend/src/views/types.ts	2026-12-01 15:53:43.856294344 +0300
++++ b/superset-frontend/src/views/types.ts	2026-12-01 15:53:43.856294344 +0300
+@@ -24,6 +24,7 @@
+       SQLALCHEMY_DOCS_URL: string;
+       SQLALCHEMY_DISPLAY_TEXT: string;
+       ALERT_REPORTS_NOTIFICATION_METHODS: NotificationMethodOption[];
++      MESSENGER_CHANNELS?: { key: string; label: string }[];
+     };
+     currencies: string[];
+   };

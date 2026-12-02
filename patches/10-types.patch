@@ -1,0 +1,26 @@
+--- a/superset-frontend/src/features/alerts/types.ts	2026-12-01 15:53:43.859294412 +0300
++++ b/superset-frontend/src/features/alerts/types.ts	2026-12-01 15:53:43.859294412 +0300
+@@ -47,6 +47,7 @@
+   Slack = 'Slack',
+   SlackV2 = 'SlackV2',
+   Webhook = 'Webhook',
++  Messenger = 'Messenger',
+ }
+ 
+ export type SelectValue = {
+@@ -60,6 +61,7 @@
+   cc?: string;
+   bcc?: string;
+   options: NotificationMethodOption[];
++  channel?: string;
+ };
+ 
+ export type SlackChannel = {
+@@ -80,6 +82,7 @@
+     target: string;
+     ccTarget?: string;
+     bccTarget?: string;
++    channel?: string;
+   };
+   type: NotificationMethodOption;
+ };

@@ -1,0 +1,29 @@
+--- a/superset/reports/schemas.py	2026-12-01 15:53:43.851294232 +0300
++++ b/superset/reports/schemas.py	2026-12-01 15:53:43.851294232 +0300
+@@ -126,6 +126,7 @@
+ 
+ class ReportRecipientConfigJSONSchema(Schema):
+     target = fields.String()
++    channel = fields.String()
+     ccTarget = fields.String()  # noqa: N815
+     bccTarget = fields.String()  # noqa: N815
+ 
+@@ -143,6 +144,18 @@
+ 
+     @validates_schema
+     def validate_email_recipients(self, data: dict[str, Any], **kwargs: Any) -> None:
++        if data.get("type") == ReportRecipientType.MESSENGER.value:
++            config = data.get("recipient_config_json") or {}
++            if not (config.get("channel") or "").strip():
++                raise ValidationError(
++                    {"channel": ["Messenger channel is required"]}
++                )
++            if not (config.get("target") or "").strip():
++                raise ValidationError(
++                    {"target": ["Messenger chat ID is required"]}
++                )
++            return
++
+         if data.get("type") != ReportRecipientType.EMAIL.value:
+             return
+ 

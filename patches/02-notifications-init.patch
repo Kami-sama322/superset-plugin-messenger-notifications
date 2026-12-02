@@ -1,0 +1,10 @@
+--- a/superset/reports/notifications/__init__.py	2026-12-01 15:53:43.848294164 +0300
++++ b/superset/reports/notifications/__init__.py	2026-12-01 15:53:43.849294186 +0300
+@@ -20,6 +20,7 @@
+ from superset.reports.notifications.slack import SlackNotification  # noqa: F401
+ from superset.reports.notifications.slackv2 import SlackV2Notification  # noqa: F401
+ from superset.reports.notifications.webhook import WebhookNotification  # noqa: F401
++from superset.reports.notifications.messenger import MessengerNotification  # noqa: F401
+ 
+ 
+ def create_notification(

@@ -1,0 +1,128 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=superset
+      - POSTGRES_PASSWORD=superset
+      - POSTGRES_DB=superset
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+
+  superset:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: superset_with_messenger_notifications:6.1.0
+    ports:
+      - "8088:8088"
+    environment:
+      - SUPERSET_SECRET_KEY=your_secure_random_string_here
+      # Data lives in a dedicated dir; mounting the whole /app would shadow
+      # image updates behind the volume copy-up (stale config/code after
+      # rebuild).
+      - SUPERSET_HOME=/app/superset_home
+      - SUPERSET_CONFIG_PATH=/app/pythonpath/superset_config.py
+      # Messenger bot tokens; a messenger without a token stays hidden
+      # in the UI. Values come from .env (never commit real tokens).
+      - PACHCA_BOT_TOKEN=${PACHCA_BOT_TOKEN:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - MAX_ACCESS_TOKEN=${MAX_ACCESS_TOKEN:-}
+    volumes:
+      - superset_home:/app/superset_home
+    user: "root"
+    # override the base image healthcheck: on first start the container
+    # spends minutes in db init + load-examples before the web server is up
+    healthcheck:
+      test: ["CMD-SHELL", "/app/docker/docker-healthcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 6m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: >
+      sh -c "
+      if [ ! -f /app/superset_home/.initialized ]; then
+        echo '=== First start: DB init and admin creation ===' &&
+        superset db upgrade &&
+        superset fab create-admin --username admin --firstname Admin --lastname User --email admin@example.com --password admin &&
+        superset init &&
+        echo '=== Loading example data (1-3 minutes) ===' &&
+        superset load-examples &&
+        touch /app/superset_home/.initialized;
+      else
+        echo '=== DB already initialized, skipping ===';
+      fi &&
+      echo '=== Starting Apache Superset web server ===' &&
+      exec superset run -p 8088 -h 0.0.0.0 --with-threads
+      "
+
+  # Celery worker + beat: required for Alerts & Reports (beat rolls the
+  # schedules every minute; the default schedule includes reports.scheduler)
+  superset-worker:
+    image: superset_with_messenger_notifications:6.1.0
+    # унаследованный из base image HTTP-healthcheck неприменим к celery
+    healthcheck:
+      disable: true
+    environment:
+      - SUPERSET_SECRET_KEY=your_secure_random_string_here
+      - SUPERSET_HOME=/app/superset_home
+      - SUPERSET_CONFIG_PATH=/app/pythonpath/superset_config.py
+      - PACHCA_BOT_TOKEN=${PACHCA_BOT_TOKEN:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - MAX_ACCESS_TOKEN=${MAX_ACCESS_TOKEN:-}
+    volumes:
+      - superset_home:/app/superset_home
+    user: "root"
+    depends_on:
+      redis:
+        condition: service_started
+      # web initializes the volume and the DB; wait for its healthcheck —
+      # otherwise copy-up races and queries against missing tables
+      superset:
+        condition: service_healthy
+    restart: unless-stopped
+    command: >
+      sh -c "exec celery --app superset.tasks.celery_app:app worker --pool=prefork -O fair -c 4"
+
+  superset-beat:
+    image: superset_with_messenger_notifications:6.1.0
+    # унаследованный из base image HTTP-healthcheck неприменим к celery
+    healthcheck:
+      disable: true
+    environment:
+      - SUPERSET_SECRET_KEY=your_secure_random_string_here
+      - SUPERSET_HOME=/app/superset_home
+      - SUPERSET_CONFIG_PATH=/app/pythonpath/superset_config.py
+      - PACHCA_BOT_TOKEN=${PACHCA_BOT_TOKEN:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - MAX_ACCESS_TOKEN=${MAX_ACCESS_TOKEN:-}
+    volumes:
+      - superset_home:/app/superset_home
+    user: "root"
+    depends_on:
+      redis:
+        condition: service_started
+      superset:
+        condition: service_healthy
+    restart: unless-stopped
+    command: >
+      sh -c "exec celery --app superset.tasks.celery_app:app beat"
+
+volumes:
+  superset_home:
+  redis_data:
+  pg_data:

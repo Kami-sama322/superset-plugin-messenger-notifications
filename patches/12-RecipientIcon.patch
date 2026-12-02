@@ -1,0 +1,15 @@
+--- a/superset-frontend/src/features/alerts/components/RecipientIcon.tsx	2026-12-01 15:53:43.864294525 +0300
++++ b/superset-frontend/src/features/alerts/components/RecipientIcon.tsx	2026-12-01 15:53:43.864294525 +0300
+@@ -58,6 +58,12 @@
+       );
+       recipientIconConfig.label = NotificationMethodOption.Webhook;
+       break;
++    case NotificationMethodOption.Messenger:
++      recipientIconConfig.icon = (
++        <Icons.CommentOutlined css={notificationStyledIcon} iconSize="l" />
++      );
++      recipientIconConfig.label = NotificationMethodOption.Messenger;
++      break;
+     default:
+       recipientIconConfig.icon = null;
+       recipientIconConfig.label = '';
